@@ -1,0 +1,1 @@
+{"name":"kome","private":true,"type":"module","scripts":{"start":"python3 -m http.server 15380 --directory docs","test":"node --test"}}
