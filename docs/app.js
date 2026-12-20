@@ -1,4 +1,4 @@
-import { variety, validId, newId } from './data.js?v=2'
+import { variety, validId, newId, species } from './data.js?v=2'
 import { bag, landscape, logo, ear } from './art.js'
 import { portrait } from './mascot.js'
 
@@ -126,25 +126,18 @@ function collection(){
 }
 $('collection').onclick=collection
 $('number').onclick=()=>{collection();$('code').focus()}
-let entries=[],expanded=false
-function roster(shuffle=false){
- if(shuffle){
-  entries=[]
-  for(let i=0;i<10;i++){
-   const row=Array.from({length:10},(_,n)=>n+newId().slice(1))
-   while(row.length)entries.push(row.splice(Math.floor(Math.random()*row.length),1)[0])
-  }
+function roster(){
+ // 登録番号の先頭は種族。各系統から1体ずつ生成する。
+ const ids=species.map((_,kind)=>kind+newId().slice(1))
+ for(let i=ids.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   const tmp=ids[i]
+   ids[i]=ids[j]
+   ids[j]=tmp
  }
-
- $('roster').innerHTML=entries.slice(0,expanded?100:8).map(id=>card(id,false)).join('')
- $('all').textContent=expanded?'閉じる':'100体すべてを見る'
+ $('roster').innerHTML=ids.map(id=>card(id,false)).join('')
 }
-$('all').onclick=()=>{
- expanded=!expanded
- roster()
- if(!expanded)$('galleryTitle').scrollIntoView({block:'center'})
-}
-$('shuffle').onclick=()=>roster(true)
+$('shuffle').onclick=roster
 $('share').onclick=async()=>{
  const url=location.href.split('#')[0]+'#'+current.id
  try{await navigator.clipboard.writeText(url);toast('リンクをコピーしました')}
@@ -169,4 +162,4 @@ async function download(svg,name,w,h){
 }
 $('download').onclick=()=>download(bag(current),current.name,1200,1578)
 render()
-roster(true)
+roster()

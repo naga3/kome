@@ -64,13 +64,15 @@ h1{font-size:clamp(54px,5.4vw,78px);line-height:1.4;letter-spacing:.075em;margin
 .gallery{padding:38px 0 52px}
 h2{font-size:26px;letter-spacing:.09em;gap:.4em}
 #ears{width:39px}
-#shuffle,#all,.line{font-size:14px;border:1px solid #b5a987;padding:10px 18px;border-radius:7px;background:var(--paper)}
-#roster,.saved{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:24px 7px;margin:26px 0}
-@media(min-width:761px) and (max-width:1050px){#roster .entry{font-size:13px}}
+#shuffle,.line{font-size:14px;border:1px solid #b5a987;padding:10px 18px;border-radius:7px;background:var(--paper)}
+#roster,.saved{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:24px 7px;margin:26px 0}
+@media(max-width:1050px){#roster{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .entry{flex-direction:column;font-size:15px;width:100%;gap:3px}
 .entry svg{transition:transform .18s}
 .entry small{font-size:13px;font-weight:500}
-#all{display:flex;margin:auto;padding-inline:36px}
+.counts{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 1.6em;font-size:15px;margin-top:12px}
+.counts strong{font:900 1.35em var(--min);color:var(--red);letter-spacing:.025em}
+.counts span{white-space:nowrap}
 footer{text-align:center;line-height:2.2;color:#6c674d;padding:24px 12px;font-size:13px;border-top:1px solid var(--line)}
 dialog{background:var(--paper);color:var(--ink);border:none;box-shadow:0 12px 60px #20322b3d;width:min(94%,600px);border-radius:15px;padding:30px}
 dialog::backdrop{background:#0a252774}
@@ -118,7 +120,10 @@ input{padding:8px;border:1px solid #92886a;border-radius:6px;width:65%;flex:1;mi
  .primary,#favorite{min-height:54px}
  #favorite{width:56px}
  .sub{margin-top:20px;font-size:13px}
- #roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 3px}
+ #roster{gap:15px 2px;margin:16px 0 0}
+ #roster .entry{font-size:clamp(10px,2.9vw,14px);letter-spacing:0}
+ .counts{font-size:14px;line-height:1.7;gap:0 12px}
+ .counts strong{font-size:1.2em}
  .gallery{padding-top:24px}
  h2{font-size:clamp(16px,4.6vw,22px);letter-spacing:.02em;gap:.15em}
  #ears{width:29px}
@@ -127,5 +132,5 @@ input{padding:8px;border:1px solid #92886a;border-radius:6px;width:65%;flex:1;mi
  dialog{padding:20px}
  dialog .saved{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:375px){.primary{font-size:16px}.sub button{padding-inline:10px}#collection .icon{display:none}}
+@media(max-width:375px){#shuffle .icon{display:none}#shuffle{letter-spacing:0}.primary{font-size:16px}.sub button{padding-inline:10px}#collection .icon{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
