@@ -1,4 +1,4 @@
-import { variety, validId, newId } from './data.js'
+import { variety, validId, newId } from './data.js?v=2'
 import { bag, landscape, logo, ear } from './art.js'
 import { portrait } from './mascot.js'
 
@@ -21,7 +21,7 @@ $('mark').innerHTML=logo()
 $('land').innerHTML=landscape()
 $('ears').innerHTML=`<svg viewBox="-45 -136 173 208"><g transform="rotate(-16)">${ear()}</g><g transform="translate(26 9) rotate(13)">${ear()}</g></svg>`
 const sample='070058704940137'
-const pretty=id=>id.match(/.{5}/g).join('-')
+const pretty=id=>id.match(id.length===16?/.{4}/g:/.{5}/g).join('-')
 const load=key=>{try{return JSON.parse(localStorage.getItem('kome-'+key)).filter(validId)}catch{return []}}
 const save=(key,data)=>{try{localStorage.setItem('kome-'+key,JSON.stringify(data));return true}catch{return false}}
 let favorites=load('favorites'), recent=load('recent'), current, timer
@@ -86,15 +86,22 @@ $('favorite').onclick=()=>{
  toast((adding?'お気に入りに登録しました':'お気に入りから外しました')+(saved?'':'（この画面のみ）'))
 }
 $('generate').onclick=()=>{
- const id=newId()
- select(id)
+ const last=recent.slice(0,10).map(id=>variety(id).kana)
+ // 同じ前半語・後半語が続いたときだけ引き直す。番号からの復元には影響しない。
+ for(let i=0;i<12;i++){
+   const id=newId(), {kana}=variety(id)
+   if(i===11 || last.every(s=>s.slice(0,2)!==kana.slice(0,2) && s.slice(2)!==kana.slice(2))){
+     select(id)
+     break
+   }
+ }
 }
 $('profile').onclick=()=>{
  const m=current
  dialog('公式キャラクター',`<div class="bio">${portrait(m)}<h3>${m.nickname}</h3><p>${m.special?'【'+m.special+'】 ':''}${m.species} ／ ${m.nature}<br>${m.story}<br>好きな食べ物は${m.food}。</p><button class="line" id="png">キャラ画像を保存</button></div>`)
  $('png').onclick=()=>download(portrait(m),m.nickname,1200,1200)
 }
-$('about').onclick=()=>dialog('研究所について',`<p>全国お米品種開発研究所は、架空のお米とご当地キャラを生み出す遊び場です。</p><p>「新品種を開発する」を押すと、ひらがな2文字と3文字を組み合わせたお米が誕生します。キャラに触れると自己紹介が読めます。</p><p>銘柄の読みは22,677通り。キャラは15項目がそれぞれ10通りあり、組み合わせは計算上1,000兆通りです。角度や表情のわずかな違いも含みます。</p><p>品種図鑑にはこの端末で見た直近50品種と、お気に入りが残ります。リンクや15桁の番号を使えば別の端末でも再現できます。</p><p>品種、産地、食味、登録番号はすべて架空です。実在の名称と一致する場合があります。</p>`)
+$('about').onclick=()=>dialog('研究所について',`<p>全国お米品種開発研究所は、架空のお米とご当地キャラを生み出す遊び場です。</p><p>「新品種を開発する」を押すと、ひらがな2文字と3文字を組み合わせたお米が誕生します。キャラに触れると自己紹介が読めます。</p><p>銘柄の読みは110,395通り。キャラは15項目がそれぞれ10通りあり、組み合わせは計算上1,000兆通りです。角度や表情のわずかな違いも含みます。</p><p>品種図鑑にはこの端末で見た直近50品種と、お気に入りが残ります。リンクや品種登録番号を使えば別の端末でも再現できます。</p><p>品種、産地、食味、登録番号はすべて架空です。実在の名称と一致する場合があります。</p>`)
 function card(id,showBrand){
  const m=variety(id)
  return `<button class="entry" data-id="${id}">${portrait(m)}<span>${showBrand?m.name:m.nickname}</span></button>`
@@ -106,7 +113,7 @@ function choose(e){
 $('contents').onclick=choose
 $('roster').onclick=choose
 function collection(){
- dialog('品種図鑑',`<label for="code">品種登録番号から探す</label><form id="lookup"><input id="code" type="text" inputmode="numeric" placeholder="15桁の番号" required><button class="line">開く</button></form>
+ dialog('品種図鑑',`<label for="code">品種登録番号から探す</label><form id="lookup"><input id="code" type="text" inputmode="numeric" placeholder="16桁（旧版は15桁）" required><button class="line">開く</button></form>
  <h3>お気に入り</h3>${favorites.length?'<div class="saved">'+favorites.map(id=>card(id,true)).join('')+'</div>':'<p>ハートを押すと、ここに登録されます。</p>'}
  <h3>最近見た品種</h3><div class="saved">${recent.map(id=>card(id,true)).join('')}</div>`)
  $('code').oninput=()=>$('code').setCustomValidity('')
@@ -114,7 +121,7 @@ function collection(){
    e.preventDefault()
    const id=$('code').value.normalize('NFKC').replace(/[-\s]/g,'')
    if(validId(id))select(id)
-   else{$('code').setCustomValidity('15桁の番号を入力してください');$('code').reportValidity()}
+   else{$('code').setCustomValidity('末尾が2の16桁、または旧版の15桁を入力してください');$('code').reportValidity()}
  }
 }
 $('collection').onclick=collection

@@ -1,3 +1,5 @@
+import { heads, tails, links } from './words.js'
+
 // 15桁の各桁が独立した形質。番号の先頭のゼロも保存する。
 export const traits = ['種族','輪郭','差し色','かぶり物','紋','衣装','柄','持ち物','構え','目','口','眉','頬','足','首の角度']
 export function newId() {
@@ -7,9 +9,9 @@ export function newId() {
     crypto.getRandomValues(bytes)
     for (const n of bytes) if (n < 250) id += n % 10
   }
-  return id.slice(0, traits.length)
+  return id.slice(0, traits.length)+'2'
 }
-export const validId = s => typeof s === "string" && /^\d{15}$/.test(s)
+export const validId = s => typeof s === "string" && /^\d{15}2?$/.test(s)
 export function random(id) {
   let n = 7
   for (const digit of id) n = Math.imul(n ^ digit.charCodeAt(0), 16777619)
@@ -45,7 +47,40 @@ const endings = [
 ].map(s=>words(s,3))
 const avoid = new Set('こしひかり あきたこまち はえぬき ひとめぼれ ゆめぴりか ゆきほたか ゆきわかまる きぬひかり はなえちぜん ささにしき あきほなみ あきさかり ふくひびき はるみ きぬむすめ ななつぼし あきげしき ゆきひかり ゆめつくし ゆめみずほ ゆめひかり ほしゆたか ほしじるし あきろまん ゆきんこまい みずかがみ さとじまん ふくまる みのにしき はなひかり きたひかり あさひのゆめ あきひかり あきだわら にじのきらめき はれわたり はしりゆき ささみのり ひのひかり ゆめおばこ みえのゆめ あきのうた こしいぶき こしみのり ゆきのせい'.split(' '))
 export const matches = (a,b)=>!avoid.has(a+b) && a[1]!==b[0] && !b.includes(a) && !(a[1]==='の'&&b.startsWith('の'))
-export const readings = () => new Set(regions.flatMap(r=>r.prefixes.flatMap(([a])=>endings.flat().filter(([b])=>matches(a,b)).map(([b])=>a+b))))
+// 旧番号の辞書と抽選順は固定し、末尾に版を付けた番号だけで追加語を使う。
+const expanded = regions.map((reg,i)=>({
+  prefixes:reg.prefixes.concat(words(heads[i],2)),
+  endings:endings[i].concat(words(tails[i],3),words(links[i],2).map(([b,B])=>['の'+b,'の'+B]))
+}))
+const allEndings=expanded.flatMap(reg=>reg.endings)
+function compatible([a,A],[b,B]){
+  // 同じ字が続く「雪こゆき」「稲のいね」などを避ける。
+  return matches(a,b) && ![...A].some(c=>B.includes(c)) && !/(.)\1\1/.test(a+b)
+}
+export function readings(){
+  const names=new Set()
+  for(const reg of expanded)for(const front of reg.prefixes){
+    for(const back of allEndings)if(compatible(front,back))names.add(front[0]+back[0])
+  }
+  return names
+}
+function drawWords(theme,pick,r,legacy){
+  if(legacy){
+    const front=pick(regions[theme].prefixes)
+    let back
+    do { back=pick(r()<.43 ? endings[theme] : pick(endings)) } while (!matches(front[0],back[0]))
+    return [front,back]
+  }
+  const reg=expanded[theme]
+  // 定番の語と新しい語を混ぜ、産地と同じ風景の語を少し優先する。
+  const front=pick(r()<.25?regions[theme].prefixes:reg.prefixes)
+  let back
+  do {
+    const roll=r()
+    back=pick(roll<.18?endings[theme]:roll<.45?reg.endings:allEndings)
+  } while(!compatible(front,back))
+  return [front,back]
+}
 const personalities = [
  ['のんびり屋','田んぼのあぜで、お昼寝するのが日課。'],
  ['お調子者','拍手をもらうと、もう一度田植えをする。'],
@@ -62,12 +97,11 @@ export const species = 'お米の妖精 三毛猫 こぐま 雪うさぎ 子ぎ�
 export const objects = '稲穂 しゃもじ 塩むすび お花 番傘 うちわ お団子 かぶ 小旗 風車'.split(' ')
 const foods = ['鯛の漬け丼 鶏そぼろ丼 塩さば','炊き込みご飯 五目ちらし お茶漬け','いなり寿司 豆ごはん だし巻き卵','焼きおにぎり 塩むすび お弁当','卵かけご飯 牛すき煮 豚の角煮']
 export function variety(id) {
-  if(!validId(id)) throw new Error('登録番号は15桁です')
-  const g = [...id].map(Number), r=random(id), pick=arr=>arr[Math.floor(r()*arr.length)]
+  if(!validId(id)) throw new Error('登録番号を確認してください')
+  const digits=id.slice(0,15)
+  const g = [...digits].map(Number), r=random(id), pick=arr=>arr[Math.floor(r()*arr.length)]
   const theme=Math.floor(r()*regions.length), reg=regions[theme]
-  const [a,A]=pick(reg.prefixes)
-  let b,B
-  do { [b,B]=pick(r()<.43 ? endings[theme] : pick(endings)) } while (!matches(a,b))
+  const [[a,A],[b,B]]=drawWords(theme,pick,r,id.length===15)
   const kana=a+b, form=r()
   const name=form<.43?kana:form<.83?A+b:form<.93||'きらり かがや のどか ともし ひらり いろは つぶら さやか'.includes(b)?kana.replace(/./g,c=>String.fromCharCode(c.charCodeAt(0)+96)):A+B
   const town=pick(reg.towns)
@@ -85,7 +119,7 @@ export function variety(id) {
     '自慢の稲穂で、田んぼの風を測っている。','しゃもじを振って、すずめの合唱を指揮する。','おむすびは、三角に握る派。','田植えの終わった夜に、花を一輪お供えする。','番傘に雨粒が落ちる音が好き。','うちわで酢飯を冷ますのが得意。','お団子は上から食べると決めている。','畑で初めて採れたかぶを大切にしている。','稲刈りの合図は、いつもの小旗で。','風車を頼りに明日の天気を占う。'
   ]
   const story=habit+pastimes[g[7]]
-  const rare=Number(id.slice(-5))
+  const rare=Number(digits.slice(-5))
   const special=rare===0?'炊きたて':rare<10?'宇宙米':rare<110?'お米の神様':rare<610?'双子':rare<1610?'黄金の粒':''
   return {id,g,name,kana,town,theme,flavor,description,food,nickname,nature,story,special,species:species[g[0]],item:objects[g[7]]}
 }
