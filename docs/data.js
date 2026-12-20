@@ -1,3 +1,4 @@
+import { nicknameFor } from './nicknames.js'
 import { heads, tails, links } from './words.js'
 
 // 15桁の各桁が独立した形質。番号の先頭のゼロも保存する。
@@ -9,9 +10,9 @@ export function newId() {
     crypto.getRandomValues(bytes)
     for (const n of bytes) if (n < 250) id += n % 10
   }
-  return id.slice(0, traits.length)+'2'
+  return id.slice(0, traits.length)+'3'
 }
-export const validId = s => typeof s === "string" && /^\d{15}2?$/.test(s)
+export const validId = s => typeof s === "string" && /^\d{15}[23]?$/.test(s)
 export function random(id) {
   let n = 7
   for (const digit of id) n = Math.imul(n ^ digit.charCodeAt(0), 16777619)
@@ -113,7 +114,9 @@ export function variety(id) {
   const feel=sticky>=4?'もっちりとした粘り':sticky<=2?'さらりとほどける口当たり':firm>3?'しっかりとした歯ごたえ':'やさしい口当たり'
   const taste=sweet>3?'噛むほどに広がる甘み':sweet===3?'ほのかな甘み':'すっきりした後味'
   const description=lead+grain+'お米です。'+feel+'と、'+taste+'が特長です。'
-  const nickname=pick([a,b.replace(/^の/,'')])+pick(['まる','っぺ','たん','ちゃん','丸','すけ','どん','りん','ぽん','吉'])
+  const characterName=id.length===16 && id.endsWith('3')
+    ? nicknameFor(a,b,pick)
+    : {nickname:pick([a,b.replace(/^の/,'')])+pick(['まる','っぺ','たん','ちゃん','丸','すけ','どん','りん','ぽん','吉'])}
   const [nature,habit]=personalities[g[9]]
   const pastimes=[
     '自慢の稲穂で、田んぼの風を測っている。','しゃもじを振って、すずめの合唱を指揮する。','おむすびは、三角に握る派。','田植えの終わった夜に、花を一輪お供えする。','番傘に雨粒が落ちる音が好き。','うちわで酢飯を冷ますのが得意。','お団子は上から食べると決めている。','畑で初めて採れたかぶを大切にしている。','稲刈りの合図は、いつもの小旗で。','風車を頼りに明日の天気を占う。'
@@ -121,5 +124,5 @@ export function variety(id) {
   const story=habit+pastimes[g[7]]
   const rare=Number(digits.slice(-5))
   const special=rare===0?'炊きたて':rare<10?'宇宙米':rare<110?'お米の神様':rare<610?'双子':rare<1610?'黄金の粒':''
-  return {id,g,name,kana,town,theme,flavor,description,food,nickname,nature,story,special,species:species[g[0]],item:objects[g[7]]}
+  return {id,g,name,kana,town,theme,flavor,description,food,...characterName,nature,story,special,species:species[g[0]],item:objects[g[7]]}
 }

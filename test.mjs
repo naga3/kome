@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {variety,readings,traits,random,validId,newId} from './docs/data.js'
+import {suffixes} from './docs/nicknames.js'
 import {bag} from './docs/art.js'
 import {portrait} from './docs/mascot.js'
 
@@ -23,7 +24,7 @@ test('先頭のゼロを含め番号で復元できる',()=>{
  for(const invalid of ['01234567890123','1'.repeat(16),'00123abc','<svg>'])assert.throws(()=>variety(invalid))
  for(let i=0;i<100;i++){
    const id=newId()
-   assert.match(id,/^\d{15}2$/)
+   assert.match(id,/^\d{15}3$/)
    assert.ok(validId(id))
    assert.deepEqual(variety(id).g,variety(id.slice(0,15)).g)
  }
@@ -54,4 +55,28 @@ test('固定乱数で1万品種の食味・名前と1000組の画像を検査',(
    samples.add(svg)
  }
  assert.equal(samples.size,1000)
+})
+test('キャラ名の語尾は読みで1,000種類あり、すべて抽選される',()=>{
+ const labels=new Map(suffixes.map(s=>[s.kana,s.label]))
+ assert.equal(labels.size,1000)
+ assert.equal(new Set(labels.values()).size,1000)
+ const seen=new Set(), r=random('nicknames')
+ for(let i=0;i<50000;i++){
+   const id=String(Math.floor(r()*1e15)).padStart(15,'0')+'3'
+   const m=variety(id)
+   const stem=[m.kana.slice(0,2),m.kana.slice(2).replace(/^の/,'')].find(s=>m.nickname.startsWith(s))
+   assert.ok(stem)
+   const suffix=m.nicknameKana.slice(stem.length)
+   assert.equal(m.nickname,stem+labels.get(suffix))
+   assert.ok(m.nickname.length<=6 && m.nicknameKana.length<=8)
+   assert.notEqual(stem.at(-1),suffix[0])
+   seen.add(suffix)
+ }
+ assert.equal(seen.size,1000)
+})
+test('新旧の登録番号でキャラ名を復元できる',()=>{
+ for(const [id,nickname] of [
+   ['070058704940137','あきまる'],['0700587049401372','いわどん'],
+   ['3620752116801132','つき吉'],['5542668472044173','いつきもち丸']
+ ])assert.equal(variety(id).nickname,nickname)
 })
